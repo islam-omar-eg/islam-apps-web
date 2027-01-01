@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>السبحة</title>
+<style>
+:root{--bg:#F7F3EA;--ink:#221A2B;--muted:#7C7186;--p:#6A3D8F;--p2:#4A2966;--gold:#C8A24A;--line:#E7E0D3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Droid Arabic Naskh",system-ui,sans-serif}
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:24px;font-weight:700;color:var(--p)}
+.small{font-size:13px;color:var(--muted)}
+.tapzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:12px 0;position:relative}
+.circle{width:min(74vw,300px);height:min(74vw,300px);border-radius:50%;background:radial-gradient(circle at 50% 35%,#7B4BA3,#4A2966);box-shadow:0 12px 30px rgba(74,41,102,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:transform .08s}
+.circle:active{transform:scale(.97)}
+.count{font-size:82px;font-weight:700;line-height:1}
+.goal{font-size:15px;opacity:.85;margin-top:8px}
+.dhikr{text-align:center;font-size:20px;font-weight:700;color:var(--p2);margin-bottom:2px}
+.stats{display:flex;gap:10px;margin:10px 0}
+.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--p)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{white-space:nowrap;padding:9px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.row{display:flex;gap:8px;margin-top:8px}
+.btn{flex:1;min-height:52px;border-radius:16px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink)}
+.btn.main{background:var(--p);color:#fff;border-color:var(--p)}
+.btn.gold{background:var(--gold);color:#2A1F00;border-color:var(--gold)}
+.done{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(34,26,43,.92);color:#fff;padding:12px 20px;border-radius:14px;font-size:15px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<meta name="theme-color" content="#6A3D8F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="السبحة">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icon.png">
+<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('../sw.js').catch(function(){});}</script>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="brand">السبحة</div>
+    <div class="small" id="todayLine">عدّاد التسبيح</div>
+  </div>
+  <div class="small" id="totalLine">الإجمالي: 0</div>
+</div>
+
+<div class="tapzone" id="tapzone">
+  <div class="dhikr" id="dhikrName">سبحان الله</div>
+  <div class="circle" id="circle">
+    <div class="count" id="count">0</div>
+    <div class="goal" id="goal">من 33</div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="rounds">0</b><span class="small">ختمات</span></div>
+  <div class="stat"><b id="todayCount">0</b><span class="small">النهاردة</span></div>
+  <div class="stat"><b id="totalCount">0</b><span class="small">الإجمالي</span></div>
+</div>
+
+<div class="chips" id="dhikrChips"></div>
+
+<div class="row">
+  <button class="btn" id="targetBtn">الهدف: 33</button>
+  <button class="btn gold" id="resetBtn">تصفير</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var K='sebha.v1';
+var DHIKR=[
+  {t:'سبحان الله',g:33},
+  {t:'الحمد لله',g:33},
+  {t:'الله أكبر',g:34},
+  {t:'لا إله إلا الله',g:100},
+  {t:'أستغفر الله',g:100},
+  {t:'سبحان الله وبحمده',g:100},
+  {t:'اللهم صل على محمد',g:100}
+];
+var TARGETS=[33,99,100,0];
+var S=load();
+function load(){
+  var d={idx:0,count:0,rounds:0,today:0,total:0,target:33,day:todayKey(),per:{}};
+  try{ var r=JSON.parse(localStorage.getItem(K)||'{}'); for(var k in r) d[k]=r[k]; }catch(e){}
+  if(d.day!==todayKey()){ d.day=todayKey(); d.today=0; }
+  return d;
+}
+function todayKey(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function save(){ try{ localStorage.setItem(K,JSON.stringify(S)); }catch(e){} }
+function goal(){ return S.target||DHIKR[S.idx].g; }
+
+function render(){
+  document.getElementById('count').textContent=S.count;
+  document.getElementById('goal').textContent = S.target? ('من '+S.target) : 'مفتوح';
+  document.getElementById('dhikrName').textContent=DHIKR[S.idx].t;
+  document.getElementById('rounds').textContent=S.rounds;
+  document.getElementById('todayCount').textContent=S.today;
+  document.getElementById('totalCount').textContent=S.total;
+  document.getElementById('totalLine').textContent='الإجمالي: '+S.total;
+  document.getElementById('targetBtn').textContent = S.target? ('الهدف: '+S.target) : 'الهدف: مفتوح';
+  var d=new Date();
+  try{ document.getElementById('todayLine').textContent=arDate(d); }catch(e){}
+  var chips=document.getElementById('dhikrChips'); chips.innerHTML='';
+  DHIKR.forEach(function(dh,i){
+    var b=document.createElement('button');
+    b.className='chip'+(i===S.idx?' on':'');
+    b.textContent=dh.t;
+    b.onclick=function(){ S.idx=i; S.count=0; if(!S.targetLocked) S.target=dh.g; save(); render(); };
+    chips.appendChild(b);
+  });
+}
+function buzz(ms){ if(window.Native&&Native.vibrate){ try{ Native.vibrate(ms); }catch(e){} } }
+function tap(){
+  S.count++; S.today++; S.total++;
+  var g=goal();
+  buzz(10);
+  if(g && S.count>=g){
+    S.rounds++; S.count=0; buzz(120);
+    showToast('تمت '+g+' — تقبل الله');
+  }
+  save(); render();
+}
+function showToast(m){
+  var t=document.getElementById('toast'); t.textContent=m; t.className='toast on';
+  clearTimeout(window.__tt); window.__tt=setTimeout(function(){ t.className='toast'; },1800);
+}
+document.getElementById('tapzone').addEventListener('click',tap);
+document.getElementById('targetBtn').onclick=function(){
+  var i=TARGETS.indexOf(S.target);
+  i=(i+1)%TARGETS.length;
+  S.target=TARGETS[i]; save(); render();
+  showToast(S.target? ('الهدف '+S.target) : 'الهدف مفتوح');
+};
+document.getElementById('resetBtn').onclick=function(){
+  if(confirm('تصفير العدّاد الحالي؟ (الإجمالي هيفضل محفوظ)')){
+    S.count=0; save(); render();
+  }
+};
+render();
+
+var AR_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDate(d){ return AR_WD[d.getDay()]+'، '+d.getDate()+' '+AR_MO[d.getMonth()]; }
+</script>
+</body>
+</html>
