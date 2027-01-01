@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>أذكاري</title>
+<style>
+:root{--bg:#F4F7F8;--ink:#12232B;--muted:#6B8089;--b:#1B5E7E;--b2:#123F55;--gold:#C8A24A;--line:#DEE8EB;--ok:#1B7E5E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Droid Arabic Naskh",system-ui,sans-serif}
+body{padding:16px 14px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+.brand{font-size:28px;font-weight:700;color:var(--b)}
+.sub{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}
+.tab{flex:1;min-height:50px;border-radius:16px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:var(--ink)}
+.tab.on{background:var(--b);color:#fff;border-color:var(--b)}
+.bar{height:10px;border-radius:6px;background:#E3EBEE;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;width:0;background:var(--b);transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+.item{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;transition:.2s}
+.item.done{opacity:.55;background:#F2F8F6;border-color:#CFE6DE}
+.txt{font-size:17px;line-height:2;margin:0 0 10px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.badge{min-width:46px;height:34px;border-radius:12px;background:#EAF1F4;color:var(--b);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0 10px}
+.item.done .badge{background:#D8EEE6;color:var(--ok)}
+.share{background:none;border:none;color:var(--muted);font-family:inherit;font-size:14px;text-decoration:underline}
+.src{font-size:12px;color:var(--muted)}
+.doneMark{color:var(--ok);font-size:15px;font-weight:700}
+.rem{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:14px}
+.remrow{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.switch{width:54px;height:31px;border-radius:16px;background:#DCE5E8;position:relative;transition:.2s;flex:0 0 auto}
+.switch.on{background:var(--b)}
+.switch i{position:absolute;top:3px;right:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on i{right:26px}
+input[type=time]{font-family:inherit;font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#F7FAFB}
+.reset{width:100%;margin-top:14px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:15px;color:#B0413E}
+.banner{background:#E9F4F0;border:1px solid #CFE6DE;color:#12513F;border-radius:16px;padding:12px;font-size:15px;text-align:center;margin-bottom:12px;display:none}
+.banner.on{display:block}
+.note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:12px}
+</style>
+<meta name="theme-color" content="#1B5E7E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أذكاري">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icon.png">
+<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('../sw.js').catch(function(){});}</script>
+<style id="ios-lock">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body{overscroll-behavior-y:none}
+*{touch-action:manipulation}
+button,input,select,textarea{font-size:16px !important}
+input,select,textarea{-webkit-user-select:auto;user-select:auto}
+</style>
+</head>
+<body>
+<div>
+  <div class="brand">أذكاري</div>
+  <div class="sub" id="dateLine">أذكار الصباح والمساء</div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" id="tabMorning">أذكار الصباح</button>
+  <button class="tab" id="tabEvening">أذكار المساء</button>
+</div>
+
+<div class="meta"><span id="progTxt">0 من 0</span><span id="progPct">0%</span></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="banner" id="banner">ما شاء الله، خلصت أذكار النهاردة كلها ✔</div>
+
+<div id="list"></div>
+
+<div class="rem">
+  <div class="remrow">
+    <div><b>تذكير الصبح</b><div class="src">إشعار كل يوم</div></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="time" id="mTime" value="06:00">
+      <div class="switch" id="mSwitch"><i></i></div>
+    </div>
+  </div>
+  <div class="remrow">
+    <div><b>تذكير المساء</b><div class="src">إشعار كل يوم</div></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="time" id="eTime" value="18:00">
+      <div class="switch" id="eSwitch"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<button class="reset" id="resetBtn">ابدأ اليوم من جديد</button>
+<div class="note">النصوص من حصن المسلم. التطبيق يشتغل من غير إنترنت، وكل حاجة محفوظة على الموبايل.</div>
+
+<script>
+var QURAN_AYAT = "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ";
+var QURAN_IKHLAS = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ قُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ یَلِدۡ وَلَمۡ یُولَدۡ وَلَمۡ یَكُن لَّهُۥ كُفُوًا أَحَدُۢ";
+var QURAN_FALAQ = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ قُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِی ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ";
+var QURAN_NAS = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَـٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِی یُوَسۡوِسُ فِی صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ";
+
+var MORNING=[
+ {t:QURAN_AYAT,c:1,k:'q'},
+ {t:QURAN_IKHLAS,c:3,k:'q'},
+ {t:QURAN_FALAQ,c:3,k:'q'},
+ {t:QURAN_NAS,c:3,k:'q'},
+ {t:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',c:1,k:'h'},
+ {t:'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',c:1,k:'h'},
+ {t:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',c:1,k:'h'},
+ {t:'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَهَ إِلَّا أَنْتَ',c:3,k:'h'},
+ {t:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',c:3,k:'h'},
+ {t:'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',c:3,k:'h'},
+ {t:'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',c:7,k:'h'},
+ {t:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',c:100,k:'h'},
+ {t:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',c:10,k:'h'},
+ {t:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',c:100,k:'h'},
+ {t:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',c:10,k:'h'},
+ {t:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',c:1,k:'h'}
+];
+var EVENING=[
+ {t:QURAN_AYAT,c:1,k:'q'},
+ {t:QURAN_IKHLAS,c:3,k:'q'},
+ {t:QURAN_FALAQ,c:3,k:'q'},
+ {t:QURAN_NAS,c:3,k:'q'},
+ {t:'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',c:1,k:'h'},
+ {t:'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ',c:1,k:'h'},
+ {t:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',c:1,k:'h'},
+ {t:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',c:3,k:'h'},
+ {t:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',c:3,k:'h'},
+ {t:'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',c:3,k:'h'},
+ {t:'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',c:7,k:'h'},
+ {t:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',c:100,k:'h'},
+ {t:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',c:100,k:'h'},
+ {t:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',c:10,k:'h'},
+ {t:'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',c:1,k:'h'}
+];
+
+var K='azkari.v1';
+var S=load();
+function todayKey(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function load(){
+  var d={day:todayKey(),sess:'m',left:{},rem:{m:{on:false,h:6,mi:0},e:{on:false,h:18,mi:0}}};
+  try{ var r=JSON.parse(localStorage.getItem(K)||'{}'); for(var k in r) d[k]=r[k]; }catch(e){}
+  if(d.day!==todayKey()){ d.day=todayKey(); d.left={}; }
+  if(!d.left) d.left={};
+  if(!d.rem) d.rem={m:{on:false,h:6,mi:0},e:{on:false,h:18,mi:0}};
+  return d;
+}
+function save(){ try{ localStorage.setItem(K,JSON.stringify(S)); }catch(e){} }
+function data(){ return S.sess==='m'? MORNING : EVENING; }
+function rem(i){ var k=S.sess+i; return S.left[k]===undefined? data()[i].c : S.left[k]; }
+function setRem(i,v){ S.left[S.sess+i]=v; save(); }
+
+function render(){
+  var list=document.getElementById('list');
+  var D=data(); list.innerHTML='';
+  var doneCount=0, total=D.length;
+  D.forEach(function(it,i){
+    var left=rem(i), isDone=left<=0;
+    if(isDone) doneCount++;
+    var el=document.createElement('div');
+    el.className='item'+(isDone?' done':'');
+    var foot=document.createElement('div');
+    foot.className='foot';
+    var badge=document.createElement('div');
+    badge.className='badge';
+    badge.textContent = isDone? '✔' : (left===it.c? ('× '+it.c) : left);
+    var right=document.createElement('div');
+    right.style.display='flex'; right.style.gap='14px'; right.style.alignItems='center';
+    if(isDone){ var m=document.createElement('div'); m.className='doneMark'; m.textContent='تم'; right.appendChild(m); }
+    else { var t=document.createElement('div'); t.className='src'; t.textContent='دوس لتقليل العدد'; right.appendChild(t); }
+    var sh=document.createElement('button'); sh.className='share'; sh.textContent='مشاركة';
+    sh.onclick=function(ev){ ev.stopPropagation(); share(it.t); };
+    right.appendChild(sh);
+    foot.appendChild(badge); foot.appendChild(right);
+    var p=document.createElement('p'); p.className='txt'; p.textContent=it.t;
+    el.appendChild(p); el.appendChild(foot);
+    el.onclick=function(){ if(rem(i)>0){ setRem(i,rem(i)-1); buzz(8); render(); } };
+    list.appendChild(el);
+  });
+  var pct=Math.round(doneCount/total*100);
+  document.getElementById('bar').style.width=pct+'%';
+  document.getElementById('progTxt').textContent=doneCount+' من '+total;
+  document.getElementById('progPct').textContent=pct+'%';
+  document.getElementById('banner').className='banner'+(doneCount===total?' on':'');
+  document.getElementById('tabMorning').className='tab'+(S.sess==='m'?' on':'');
+  document.getElementById('tabEvening').className='tab'+(S.sess==='e'?' on':'');
+  document.getElementById('mSwitch').className='switch'+(S.rem.m.on?' on':'');
+  document.getElementById('eSwitch').className='switch'+(S.rem.e.on?' on':'');
+  document.getElementById('mTime').value=pad(S.rem.m.h)+':'+pad(S.rem.m.mi);
+  document.getElementById('eTime').value=pad(S.rem.e.h)+':'+pad(S.rem.e.mi);
+  try{ document.getElementById('dateLine').textContent=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}); }catch(e){}
+}
+function pad(n){ return (n<10?'0':'')+n; }
+function buzz(ms){ if(window.Native&&Native.vibrate){ try{ Native.vibrate(ms); }catch(e){} } }
+function share(t){
+  if(window.Native&&Native.share){ try{ Native.share(t); return; }catch(e){} }
+  alert(t);
+}
+document.getElementById('tabMorning').onclick=function(){ S.sess='m'; save(); render(); };
+document.getElementById('tabEvening').onclick=function(){ S.sess='e'; save(); render(); };
+document.getElementById('resetBtn').onclick=function(){
+  if(confirm('نبدأ أذكار النهاردة من جديد؟')){ S.left={}; save(); render(); }
+};
+document.getElementById('mSwitch').onclick=function(){ S.rem.m.on=!S.rem.m.on; save(); sched('m'); render(); };
+document.getElementById('eSwitch').onclick=function(){ S.rem.e.on=!S.rem.e.on; save(); sched('e'); render(); };
+document.getElementById('mTime').onchange=function(){ var p=this.value.split(':'); S.rem.m.h=+p[0]; S.rem.m.mi=+p[1]; save(); if(S.rem.m.on) sched('m'); };
+document.getElementById('eTime').onchange=function(){ var p=this.value.split(':'); S.rem.e.h=+p[0]; S.rem.e.mi=+p[1]; save(); if(S.rem.e.on) sched('e'); };
+function sched(which){
+  var r=which==='m'? S.rem.m : S.rem.e;
+  var id='azkari-'+which;
+  if(!window.Native||!Native.notifyDaily) return;
+  if(r.on){
+    Native.notifyDaily(id,r.h,r.mi, which==='m'?'أذكاري — أذكار الصباح':'أذكاري — أذكار المساء',
+      which==='m'?'وقت أذكار الصباح، افتح أذكاري واقراها':'وقت أذكار المساء، افتح أذكاري واقراها');
+  } else if(Native.cancelAlarm){ Native.cancelAlarm(id); }
+}
+sched('m'); sched('e');
+render();
+
+var AR_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDate(d){ return AR_WD[d.getDay()]+'، '+d.getDate()+' '+AR_MO[d.getMonth()]; }
+</script>
+</body>
+</html>
