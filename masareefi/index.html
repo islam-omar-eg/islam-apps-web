@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>مصاريفي</title>
+<style>
+:root{--bg:#FBF6F4;--ink:#2A1614;--muted:#8A706C;--r:#B0413E;--r2:#7E2C2A;--line:#F0DEDA;--gold:#C8A24A;--ok:#1B7E5E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Droid Arabic Naskh",system-ui,sans-serif}
+body{padding:16px 14px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.brand{font-size:27px;font-weight:700;color:var(--r)}
+.sub{font-size:13px;color:var(--muted)}
+.totals{display:flex;gap:10px;margin-bottom:12px}
+.tot{flex:1;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}
+.tot span{font-size:12px;color:var(--muted)}
+.tot b{display:block;font-size:22px;color:var(--r);margin-top:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+.sect{font-size:14px;font-weight:700;color:var(--r);margin-bottom:8px}
+input[type=number],input[type=text]{width:100%;font-family:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#FFFCFB;color:var(--ink)}
+input[type=text]{font-size:15px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:9px 13px;border-radius:13px;border:1px solid var(--line);background:#FFFCFB;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--r);color:#fff;border-color:var(--r)}
+button.save{width:100%;margin-top:12px;min-height:56px;border:none;border-radius:16px;background:var(--r);color:#fff;font-family:inherit;font-size:18px;font-weight:700}
+.exp{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.exp:last-child{border-bottom:none}
+.exp .l{display:flex;flex-direction:column}
+.exp .cat{font-size:12px;color:var(--muted)}
+.exp .amt{font-size:17px;font-weight:700;color:var(--r2);direction:ltr}
+.exp .del{background:none;border:none;color:#B0413E;font-size:18px;padding:6px 10px}
+.barrow{margin-top:8px}
+.barhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:3px}
+.barbg{height:9px;border-radius:6px;background:#F4E7E5;overflow:hidden}
+.barbg i{display:block;height:100%;background:var(--r)}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:14px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+</style>
+<meta name="theme-color" content="#B0413E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصاريفي">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icon.png">
+<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('../sw.js').catch(function(){});}</script>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="brand">مصاريفي</div>
+    <div class="sub" id="dateLine">مصاريف البيت</div>
+  </div>
+  <div style="text-align:left">
+    <div class="sub">الشهر</div>
+    <div style="font-weight:700;color:var(--r)" id="monthName">—</div>
+  </div>
+</div>
+
+<div class="totals">
+  <div class="tot"><span>مصروف النهاردة</span><b id="todayTotal">0</b></div>
+  <div class="tot"><span>مصروف الشهر</span><b id="monthTotal">0</b></div>
+</div>
+
+<div class="card">
+  <div class="sect">سجّل مصروف</div>
+  <input type="number" id="amount" inputmode="decimal" placeholder="المبلغ بالجنيه">
+  <div class="chips" id="catChips"></div>
+  <input type="text" id="note" placeholder="ملاحظة (اختياري)">
+  <button class="save" id="saveBtn">سجّل المصروف</button>
+</div>
+
+<div class="card">
+  <div class="sect">مصاريف الشهر</div>
+  <div id="list"><div class="empty">لسه مفيش مصاريف الشهر ده</div></div>
+</div>
+
+<div class="card">
+  <div class="sect">التصنيفات</div>
+  <div id="breakdown"><div class="empty">—</div></div>
+</div>
+
+<div class="note">كل البيانات على الموبايل بس. التطبيق بيشتغل من غير إنترنت.</div>
+
+<script>
+var CATS=[['أكل وشرب','#B0413E'],['مواصلات','#1F4E5F'],['بيت','#8A5A1B'],['صحة','#1B7E5E'],['تعليم','#6A3D8F'],['تاني','#7A7A7A']];
+var K='masareefi.v1';
+var S=load();
+function load(){ var d={items:[],cat:0}; try{ var r=JSON.parse(localStorage.getItem(K)||'{}'); for(var k in r) d[k]=r[k]; }catch(e){} if(!d.items) d.items=[]; return d; }
+function save(){ try{ localStorage.setItem(K,JSON.stringify(S)); }catch(e){} }
+function pad(n){ return (n<10?'0':'')+n; }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function money(n){ return Number(n).toLocaleString('en-US',{maximumFractionDigits:2}); }
+var AR_MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+function render(){
+  var now=new Date(), t=ymd(now), m=now.getFullYear()+'-'+pad(now.getMonth()+1);
+  var todaySum=0, monthSum=0;
+  S.items.forEach(function(it){
+    if(it.d===t) todaySum+=it.a;
+    if(it.d.indexOf(m)===0) monthSum+=it.a;
+  });
+  document.getElementById('todayTotal').textContent=money(todaySum);
+  document.getElementById('monthTotal').textContent=money(monthSum);
+  document.getElementById('monthName').textContent=AR_MO[now.getMonth()]+' '+now.getFullYear();
+  document.getElementById('dateLine').textContent=now.getDate()+' '+AR_MO[now.getMonth()]+' '+now.getFullYear();
+
+  var cc=document.getElementById('catChips'); cc.innerHTML='';
+  CATS.forEach(function(c,i){
+    var b=document.createElement('button');
+    b.className='chip'+(S.cat===i?' on':'');
+    b.textContent=c[0];
+    b.onclick=function(){ S.cat=i; save(); render(); };
+    cc.appendChild(b);
+  });
+
+  var list=document.getElementById('list'); list.innerHTML='';
+  var mine=S.items.filter(function(it){ return it.d.indexOf(m)===0; }).sort(function(a,b){ return b.ts-a.ts; });
+  if(mine.length===0){ list.innerHTML='<div class="empty">لسه مفيش مصاريف الشهر ده</div>'; }
+  mine.forEach(function(it){
+    var row=document.createElement('div'); row.className='exp';
+    var l=document.createElement('div'); l.className='l';
+    var a=document.createElement('div'); a.className='amt'; a.textContent=money(it.a)+' ج';
+    var c=document.createElement('div'); c.className='cat';
+    c.textContent=CATS[it.c]?CATS[it.c][0]:'تاني';
+    if(it.n) c.textContent+=' — '+it.n;
+    l.appendChild(a); l.appendChild(c);
+    var del=document.createElement('button'); del.className='del'; del.textContent='✕';
+    del.onclick=function(){ if(confirm('تحذف المصروف ده؟')){ S.items=S.items.filter(function(x){ return x.ts!==it.ts; }); save(); render(); } };
+    row.appendChild(l); row.appendChild(del);
+    list.appendChild(row);
+  });
+
+  var byCat={};
+  mine.forEach(function(it){ byCat[it.c]=(byCat[it.c]||0)+it.a; });
+  var bd=document.getElementById('breakdown'); bd.innerHTML='';
+  var keys=Object.keys(byCat).sort(function(a,b){ return byCat[b]-byCat[a]; });
+  if(keys.length===0){ bd.innerHTML='<div class="empty">—</div>'; }
+  keys.forEach(function(k){
+    var v=byCat[k], pct=monthSum>0?Math.round(v/monthSum*100):0;
+    var d=document.createElement('div'); d.className='barrow';
+    d.innerHTML='<div class="barhead"><span>'+(CATS[k]?CATS[k][0]:'تاني')+'</span><span>'+money(v)+' ج · '+pct+'%</span></div><div class="barbg"><i style="width:'+pct+'%"></i></div>';
+    bd.appendChild(d);
+  });
+}
+document.getElementById('saveBtn').onclick=function(){
+  var v=parseFloat(document.getElementById('amount').value);
+  if(isNaN(v)||v<=0){ alert('اكتب المبلغ الأول'); return; }
+  var now=new Date();
+  S.items.push({a:v,c:S.cat,n:document.getElementById('note').value.trim(),d:ymd(now),ts:now.getTime()});
+  save();
+  document.getElementById('amount').value='';
+  document.getElementById('note').value='';
+  if(window.Native&&Native.vibrate){ try{ Native.vibrate(15); }catch(e){} }
+  render();
+};
+render();
+</script>
+</body>
+</html>
