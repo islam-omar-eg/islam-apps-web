@@ -46,8 +46,9 @@ button{font-family:inherit;border:none;border-radius:16px;font-size:16px;font-we
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="القبلة">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="../icon.png">
-<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('../sw.js').catch(function(){});}</script>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js?v=2').catch(function(){});}</script>
 <style id="ios-lock">
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 body{overscroll-behavior-y:none}
@@ -57,6 +58,139 @@ input,select,textarea{-webkit-user-select:auto;user-select:auto}
 </style>
 </head>
 <body>
+<script>
+/* ===== بديل الويب =====
+   التطبيقات دي بتتكلم مع جسر اسمه Native موجود في نسخة الأندرويد بس.
+   الكود ده بيوفر نفس الجسر في المتصفح (الآيفون) عشان الإشعارات
+   والموقع والبوصلة والمشاركة تشتغل من غير تطبيق أندرويد. */
+(function(){
+  if(window.Native) return;            /* نسخة الأندرويد: الجسر الحقيقي موجود */
+  var N={};
+
+  N.vibrate=function(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||15); }catch(e){} };
+
+  var tEl=null,tT=null;
+  N.toast=function(m){
+    if(!document.body) return;
+    if(!tEl){
+      tEl=document.createElement('div');
+      tEl.setAttribute('dir','rtl');
+      tEl.style.cssText='position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#143542;color:#fff;padding:11px 16px;border-radius:16px;font-size:14px;line-height:1.6;z-index:99999;max-width:86%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);opacity:0;transition:opacity .25s;pointer-events:none';
+      document.body.appendChild(tEl);
+    }
+    tEl.textContent=m; tEl.style.opacity='1';
+    clearTimeout(tT); tT=setTimeout(function(){ tEl.style.opacity='0'; },3600);
+  };
+
+  N.share=function(t){
+    if(navigator.share){ try{ navigator.share({text:t}).catch(function(){}); return; }catch(e){} }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ N.toast('اتنسخ'); },function(){ N.toast('مش قادرين ننسخ'); });
+      return;
+    }
+    N.toast('النسخ مش مدعوم في المتصفح ده');
+  };
+
+  N.requestLocation=function(){
+    if(!navigator.geolocation){ N.toast('الموقع مش متاح في المتصفح ده'); if(window.onLocation) window.onLocation(null,null,0); return; }
+    N.toast('بيحدد موقعك… اسمح بالموقع لو سألك');
+    navigator.geolocation.getCurrentPosition(
+      function(p){ if(window.onLocation) window.onLocation(p.coords.latitude,p.coords.longitude,p.coords.accuracy||0); },
+      function(err){
+        N.toast((err&&err.code===1)?'لازم تسمح بالموقع للتطبيق من إعدادات سفاري':'مش قادرين نحدد موقعك دلوقتي');
+        if(window.onLocation) window.onLocation(null,null,0);
+      },
+      {enableHighAccuracy:true,timeout:20000,maximumAge:300000}
+    );
+  };
+
+  N.startCompass=function(){
+    if(typeof DeviceOrientationEvent==='undefined'){ if(window.onCompass) window.onCompass(-1); return; }
+    var started=false;
+    function handler(e){
+      var d=null;
+      if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0) d=e.webkitCompassHeading;
+      else if(e.absolute&&typeof e.alpha==='number') d=360-e.alpha;
+      if(d!==null&&!isNaN(d)&&window.onCompass) window.onCompass(((d%360)+360)%360);
+    }
+    function start(){
+      if(started) return; started=true;
+      window.addEventListener('deviceorientationabsolute',handler,true);
+      window.addEventListener('deviceorientation',handler,true);
+    }
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      /* الآيفون لازم لمسة من المستخدم قبل إذن الحساس */
+      var asked=false;
+      var ask=function(){
+        if(asked) return; asked=true;
+        try{
+          DeviceOrientationEvent.requestPermission().then(function(r){
+            if(r==='granted') start();
+            else { N.toast('البوصلة محتاجة إذن الحركة من الإعدادات'); if(window.onCompass) window.onCompass(-1); }
+          }).catch(function(){ if(window.onCompass) window.onCompass(-1); });
+        }catch(e){ if(window.onCompass) window.onCompass(-1); }
+      };
+      document.addEventListener('click',ask,{once:true});
+      N.toast('دوس مرة على الشاشة عشان تسمح بالبوصلة');
+    } else start();
+  };
+
+  /* ---- إشعارات ---- */
+  var AKEY='__web_alarms_v1';
+  var timers={};
+  function readAlarms(){ try{ return JSON.parse(localStorage.getItem(AKEY)||'[]'); }catch(e){ return []; } }
+  function writeAlarms(a){ try{ localStorage.setItem(AKEY,JSON.stringify(a)); }catch(e){} }
+  var saidNoPerm=false;
+  function note(title,body){
+    var shown=false;
+    if(window.Notification&&Notification.permission==='granted'){
+      try{
+        if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+          navigator.serviceWorker.ready.then(function(reg){
+            try{ reg.showNotification(title,{body:body,icon:'icon.png',tag:title+body}); }catch(e){}
+          }).catch(function(){});
+        }else{
+          new Notification(title,{body:body,icon:'icon.png'});
+        }
+        shown=true;
+      }catch(e){}
+    }
+    /* تنبيه جوه التطبيق — يشتغل والتطبيق مفتوح على أي جهاز */
+    N.toast(title+(body?' — '+body:''));
+  }
+  function arm(){
+    var now=Date.now();
+    readAlarms().forEach(function(a){
+      if(timers[a.id]) return;
+      var delay=a.when-now;
+      if(delay<-60000||delay>2147000000) return;
+      timers[a.id]=setTimeout(function(){ note(a.title,a.body); delete timers[a.id]; },Math.max(0,delay));
+    });
+  }
+  function askPerm(){
+    if(!window.Notification){ if(!saidNoPerm){ saidNoPerm=true; N.toast('الإشعارات مش مدعومة هنا — حط التطبيق على الشاشة الرئيسية'); } return; }
+    if(Notification.permission==='default'){ try{ Notification.requestPermission().then(function(r){ if(r!=='granted'&&!saidNoPerm){ saidNoPerm=true; N.toast('الإشعارات مش مسموحة — التنبيه هيبان والتطبيق مفتوح'); } }); }catch(e){} }
+    else if(Notification.permission==='denied'&&!saidNoPerm){ saidNoPerm=true; N.toast('الإشعارات مش مسموحة — التنبيه هيبان والتطبيق مفتوح'); }
+  }
+  N.notifyAt=function(id,when,title,body){
+    var a=readAlarms().filter(function(x){ return x.id!==id; });
+    a.push({id:id,when:when,title:title,body:body});
+    writeAlarms(a); arm(); askPerm();
+  };
+  N.notifyDaily=function(id,h,mi,title,body){
+    var now=new Date();
+    var when=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,mi,0,0).getTime();
+    if(when<=now.getTime()) when+=86400000;
+    N.notifyAt(id,when,title,body);
+  };
+  N.cancelAlarm=function(id){
+    writeAlarms(readAlarms().filter(function(x){ return x.id!==id; }));
+    if(timers[id]){ clearTimeout(timers[id]); delete timers[id]; }
+  };
+  arm();
+  window.Native=N;
+})();
+</script>
 <div class="top">
   <div>
     <div class="brand">القبلة</div>
@@ -182,6 +316,7 @@ if(S.lat!==null){ S.qibla=bearing(S.lat,S.lon,MECCA.lat,MECCA.lon); S.dist=haver
   document.getElementById('qiblaTxt').textContent=Math.round(S.qibla)+'°';
   document.getElementById('locLine').textContent='موقعك: '+S.lat.toFixed(3)+' , '+S.lon.toFixed(3);
 }
+if(S.lat===null && window.Native && Native.requestLocation){ Native.requestLocation(); }
 if(window.Native && Native.startCompass){ Native.startCompass(); }
 else { document.getElementById('qhint').textContent='حساس الاتجاه شغال في تطبيق الموبايل بس — هنا الرقم اللي فوق هو اتجاه القبلة'; }
 draw();

@@ -1,0 +1,17 @@
+{
+  "name": "نصيحة اليوم",
+  "short_name": "نصيحة اليوم",
+  "start_url": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#FAF6EC",
+  "theme_color": "#8A5A1B",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
