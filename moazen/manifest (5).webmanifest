@@ -1,0 +1,1 @@
+{"name": "المؤذن", "short_name": "المؤذن", "start_url": "./", "display": "standalone", "dir": "rtl", "lang": "ar", "background_color": "#EEF4F6", "theme_color": "#1F4E5F", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
